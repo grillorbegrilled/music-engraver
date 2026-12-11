@@ -18,7 +18,8 @@
 const FIXERS = [fixUnterminatedMeasureRepeats, fixNumeralRepeatDirections,
                fixZBuzzRollDirections, fixBassDrumNoteheads, fixCymbalNoteheads,
                fixAllRestMeasures, fixSoundOnlyNavigationMarks,
-               fixTempoChangeDirectionPlacement, fixSimultaneousVoiceStemDirections];
+               fixTempoChangeDirectionPlacement, fixSimultaneousVoiceStemDirections,
+               fixTaggedTempoText];
 
 /**
  * Runs every fixer in FIXERS over the given MusicXML text and returns
@@ -1331,6 +1332,81 @@ function fixTempoChangeDirectionPlacement(doc) {
       fixes++;
     }
   }
+
+  return fixes;
+}
+
+const TEMPO_TAG = /^\s*TEMPO\s*:\s*/i;
+
+/**
+ * Text on the first part starting "TEMPO:" is moved in front of the
+ * metronome mark in the same measure ("Allegro con brio  ♩ = 120").
+ * With no metronome there, the tag is stripped and the text stays as a
+ * system-wide direction. Idempotent: the tag is removed.
+ *
+ * @param {Document} doc
+ * @returns {number} number of tagged directions handled
+ */
+function fixTaggedTempoText(doc) {
+  const parts = Array.from(doc.getElementsByTagName("part"));
+  if (parts.length === 0) return 0;
+  const measuresOf = (part) => Array.from(part.getElementsByTagName("measure"));
+  const metronomeDirections = (measure) =>
+    Array.from(measure.getElementsByTagName("direction")).filter(
+      (d) => d.getElementsByTagName("metronome").length > 0
+    );
+  const metronomeKey = (d) =>
+    d.getElementsByTagName("metronome")[0].textContent.replace(/\s+/g, "");
+  let fixes = 0;
+
+  measuresOf(parts[0]).forEach((measure, index) => {
+    for (const direction of Array.from(measure.getElementsByTagName("direction"))) {
+      const words = Array.from(direction.getElementsByTagName("words"));
+      if (words.length === 0 || !TEMPO_TAG.test(words[0].textContent)) continue;
+      words[0].textContent = words[0].textContent.replace(TEMPO_TAG, "");
+      fixes++;
+
+      const target = metronomeDirections(measure)[0];
+      if (!target) {
+        direction.setAttribute("placement", "above");
+        direction.setAttribute("system", "only-top"); // reaches extracted parts
+        continue;
+      }
+
+      // Same words go on other parts' copies of this metronome mark, so
+      // part extraction sees them as one mark and doesn't print it twice.
+      const key = metronomeKey(target);
+      const targets = [target];
+      for (const part of parts.slice(1)) {
+        const other = measuresOf(part)[index];
+        if (!other) continue;
+        targets.push(...metronomeDirections(other).filter((d) => metronomeKey(d) === key));
+      }
+
+      // Non-breaking spaces keep a gap before the note glyph.
+      const last = words[words.length - 1];
+      last.textContent = last.textContent.trimEnd() + "\u00a0\u00a0";
+      for (const dest of new Set(targets)) {
+        const type = doc.createElement("direction-type");
+        words.forEach((w) => type.appendChild(w.cloneNode(true)));
+        dest.insertBefore(type, dest.firstElementChild);
+        dest.setAttribute("placement", "above");
+      }
+
+      // Remove the original text; keep anything else it carried.
+      words.forEach((w) => {
+        const type = w.parentNode;
+        type.removeChild(w);
+        if (!type.firstElementChild) type.parentNode.removeChild(type);
+      });
+      if (direction !== target && directionTypesOf(direction).length === 0) {
+        for (const sound of Array.from(direction.getElementsByTagName("sound"))) {
+          direction.parentNode.insertBefore(sound, direction);
+        }
+        direction.parentNode.removeChild(direction);
+      }
+    }
+  });
 
   return fixes;
 }
