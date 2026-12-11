@@ -488,7 +488,10 @@ function buildExportJobs(scope, settings) {
 
   // scope === "current"
   const format = viewing.kind === "part" ? partFormat : scoreFormat;
-  const svgElements = Array.from(scoreArea.querySelectorAll(".page svg"));
+  // Direct child only: Verovio nests an inner <svg class="definition-scale">
+  // inside each page's outer <svg>. A plain ".page svg" matches both, so every
+  // page was exported twice, the second time as the inner svg on its own.
+  const svgElements = Array.from(scoreArea.querySelectorAll(".page:not([aria-hidden]) > svg"));
   return svgElements.map((svgEl) => ({ format, mount: () => ({ svgEl, remove: null }) }));
 }
 
