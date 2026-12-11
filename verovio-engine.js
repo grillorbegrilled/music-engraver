@@ -193,7 +193,7 @@ export function buildVerovioOptions(settings) {
     // (Verovio still drops to one if two won't fit the page height).
     // Verovio's automatic system layout will fit each system horizontally
     // rather than truncating its staves.
-    systemMaxPerPage: settings.orientation === "portrait" ? 2 : 1,
+    systemMaxPerPage: settings.orientation === "portrait" ? 3 : 1,
     shrinkToFit: false,
     justifyVertically: false,
     // The last system on a page is only justified if its natural width
