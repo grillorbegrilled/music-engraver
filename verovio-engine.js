@@ -135,6 +135,11 @@ export function buildSharedVerovioOptions(geometry) {
     scaleToPageSize: true,
     spacingLinear: geometry.spacingLinear ?? 0.25,
     spacingNonLinear: geometry.spacingNonLinear ?? 0.6,
+    // Minimum gap between lyric words (staff units, default 1.2, max 3.0).
+    // Widens note spacing only where lyrics would otherwise crowd.
+    lyricWordSpace: 2.5,
+    // Lyric text size (default 4.5). Lower only if spacing isn't enough.
+    lyricSize: 4.5,
     breaks: "auto",
     adjustPageHeight: false,
     mmOutput: true,
@@ -231,7 +236,8 @@ export async function loadScore(musicXmlText, settings) {
   return pageCount;
 }
 
-// Serif font stack for all generated SVG text — matches the stack
+// Serif font stack for all generated SVG text. Verovio spaces lyrics using
+// Times metrics, so only Times-compatible fonts here. Similar to the stack
 // score-overlay.js already uses for its stamped title/composer/credit
 // text, so overlay text and Verovio-drawn text (titles, dynamics,
 // tempo, lyrics, rehearsal marks, etc.) look consistent. `!important`
@@ -239,7 +245,7 @@ export async function loadScore(musicXmlText, settings) {
 // mix of embedded <style> rules and per-element attributes at varying
 // specificity — the only way to guarantee every <text> ends up serif
 // is to outrank all of it, rather than assume which one wins.
-const SERIF_FONT_STACK = '"Times New Roman", Georgia, serif';
+const SERIF_FONT_STACK = '"Times New Roman", "Liberation Serif", Tinos, serif';
 
 /**
  * Injects a font-family override as the first child of the SVG root so
