@@ -875,6 +875,14 @@ function setMultipleRest(partDoc, measure, count) {
   if (!attributes) {
     attributes = partDoc.createElement("attributes");
     measure.insertBefore(attributes, boundary); // null = append
+  } else if (attributes.children.length > 0) {
+    // That <attributes> already carries clef/key/time (a part's first
+    // measure). Keep measure-style in its own element right after it,
+    // so a multi-rest sharing the clef's <attributes> can't make Verovio
+    // draw a second clef after the rest. Same shape later runs get.
+    const own = partDoc.createElement("attributes");
+    measure.insertBefore(own, attributes.nextSibling);
+    attributes = own;
   }
 
   const style = partDoc.createElement("measure-style");
