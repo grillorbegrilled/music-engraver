@@ -137,7 +137,7 @@ export function buildSharedVerovioOptions(geometry) {
     spacingNonLinear: geometry.spacingNonLinear ?? 0.6,
     // Minimum gap between lyric words (staff units, default 1.2, max 3.0).
     // Widens note spacing only where lyrics would otherwise crowd.
-    lyricWordSpace: 2.5,
+    lyricWordSpace: 3,
     // Lyric text size (default 4.5). Lower only if spacing isn't enough.
     lyricSize: 4.5,
     breaks: "auto",
