@@ -139,7 +139,7 @@ export function buildSharedVerovioOptions(geometry) {
     // Widens note spacing only where lyrics would otherwise crowd.
     lyricWordSpace: 3,
     // Lyric text size (default 4.5). Lower only if spacing isn't enough.
-    lyricSize: 4.5,
+    lyricSize: 3.5,
     breaks: "auto",
     adjustPageHeight: false,
     mmOutput: true,
